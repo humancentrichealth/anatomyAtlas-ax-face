@@ -1,0 +1,9 @@
+{
+  "job": "AX-FACE",
+  "assetId": "urn:qualia:anatomy:medical-atlas:craniofacial:adult-reference:female-complete-viscerocranium-fourteen-facial-bones-orbits-nasal-turbinates-maxillary-ethmoid-sinuses-and-mandible-tmj-skl2:r2",
+  "status": "reviewed-engineering-representative",
+  "clinicalRelease": "held-pending-qualified-review",
+  "scope": "Adult 14-bone bony facial teaching preparation with separately registered bilateral orbital rims, native paired maxillary and ethmoidal spaces, nasal septum and conchae, hard palate, and a patent mandibular bone carrying intact inferior alveolar neurovascular tissue. Includes paired TMJ seating geometry and repeatable opening poses.",
+  "openScope": "The dry bony teaching preparation shows the naturally open orbital and nasal passages and paired natural antral ostia. Independently registered full-course nasal mucoperiosteal states preserve the dry preparation and add anatomically fitted boundaries between air and tissue. Ethmoid and adjacent temporal and frontal support represent local context outside the count of 14 facial bones. The mandible uses an occupied neurovascular canal with registered teaching dissections. Periodontal detail, sinus membrane transport, orbital soft tissues, and TMJ disc and force mechanics remain outside this preparation. Clinical, privacy, and external validation holds remain open.",
+  "sourceWaveDir": "C:\\github\\synth\\production\\anatomy-wave77\\ax-face-viscerocranium-complete-r2"
+}
