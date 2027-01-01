@@ -81,3 +81,13 @@ hero_3d_v2_upgrade:
   chromophore_sidecar: "dist/ax-face-hero-v2.emf_chromophores.json"
   unified_hmc_v2: "dist/ax-face-hero-v2.hmc"
   surface_rgba_sections: 0
+odrl_policy:
+  policy_id: "PC-PAYDOWN-1.0"
+  attribution_required: true
+  free_for_natural_persons: true
+  perpetual_fees_prohibited: true
+  author_attribution: "Copyright (c) 2026 Timothy Charles Holborn (CC BY-NC-ND 4.0)"
+maturity_tier: "M0"
+provenance:
+  was_derived_from: "urn:sha256:21826cca5c3432aa6eccc6240546dfc6ebd6a1a2e3a099381eadef15f1975a0d"
+  pre_upgrade_sha256: "21826cca5c3432aa6eccc6240546dfc6ebd6a1a2e3a099381eadef15f1975a0d"
