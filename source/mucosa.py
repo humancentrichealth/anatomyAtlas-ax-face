@@ -127,45 +127,24 @@ def shell(side,fit=None,thick=False):
     k1=min(range(len(states)),key=lambda i:abs(states[i][0]-16.2))
     left,right=7,12
     if side==1:left,right=count-1-right,count-1-left
-    triangles=[]
-    def panel(a,b,c,d,flip=False):
-        triangles.extend([(a,c,b),(a,d,c)] if flip else [(a,b,c),(a,c,d)])
-    for layer,flip in [(outer,False),(inner,True)]:
-        for k,(a,b) in enumerate(zip(layer,layer[1:])):
-            for j in range(count):
-                if k0<=k<k1 and left<=j<right:continue
-                h=(j+1)%count
-                panel(a[j],b[j],b[h],a[h],flip)
     def perimeter(l):
         return [*(l[k0][j] for j in range(right,left,-1)),
                 *(l[k][left] for k in range(k0,k1)),
                 *(l[k1][j] for j in range(left,right)),
                 *(l[k][right] for k in range(k1,k0,-1))]
     O,I=perimeter(outer),perimeter(inner)
-    for k in range(len(O)):
-        j=(k+1)%len(O)
-        panel(O[k],O[j],I[j],I[k])
-    for j in range(count):
-        k=(j+1)%count
-        panel(outer[0][j],outer[0][k],inner[0][k],inner[0][j])
-        panel(outer[-1][k],outer[-1][j],inner[-1][j],inner[-1][k])
-    return triangles,dict(inlet=inner[-1],choana=inner[0],middleMeatusOutlines=[I,O],planes=states,registeredAnatomyProjection=limiting)
+    ostium_rings=[I,O]
+    return (outer,inner,ostium_rings),dict(inlet=inner[-1],choana=inner[0],middleMeatusOutlines=[I,O],planes=states,registeredAnatomyProjection=limiting)
 
-def native_panels(rows,invoke,tag,triangles):
-    handles=[]
-    for i in range(0,len(triangles),580):
-        rs=[[],[]]
-        for a,b,c in triangles[i:i+580]:
-            rs[0].extend([a,a,c,a,a])
-            rs[1].extend([a,b,c,a,a])
-        k=f'{tag}_panel_{i}'
-        data=json.dumps([[[round(x*.001,10) for x in p] for p in t] for t in rs],separators=(',',':'))
-        rows.append(invoke(k,'manifold.loft',f'{{sections:{data},caps:false,interpolation:"linear"}}'))
-        rows.append(invoke(k+'_weld','manifold.realize_instances',f'{{instances:{{prototype:{k},points:[[0,0,0]]}}}}'))
-        handles.append(k+'_weld')
-    items=','.join(f'{{key:"{k}",mesh:{k},shading:"flat"}}' for k in handles)
-    rows.append(invoke(tag+'_assembly','manifold.sweep_assembly_profile','{title:"Registered nasal mucoperiosteum",parts:['+items+']}'))
-    rows.append(invoke(tag,'manifold.realize_instances',f'{{instances:{{prototype:{tag}_assembly.mesh,points:[[0,0,0]]}}}}'))
+def native_panels(rows,invoke,tag,rings_bundle):
+    outer,inner,ostium_rings=rings_bundle
+    def to_m(rings):
+        return json.dumps([[[round(x*.001,10) for x in p] for p in ring] for ring in rings],separators=(',',':'))
+    rows.append(invoke(tag+'_outer','manifold.loft',f'{{sections:{to_m(outer)},caps:true,interpolation:"cubic"}}'))
+    rows.append(invoke(tag+'_lumen','manifold.loft',f'{{sections:{to_m(inner)},caps:true,interpolation:"cubic"}}'))
+    rows.append(invoke(tag+'_ostium','manifold.loft',f'{{sections:{to_m(ostium_rings)},caps:true,interpolation:"linear"}}'))
+    rows.append(invoke(tag+'_hollow','manifold.boolean_3d',f'{{a:{tag}_outer,b:{tag}_lumen,op:"difference"}}'))
+    rows.append(invoke(tag,'manifold.boolean_3d',f'{{a:{tag}_hollow,b:{tag}_ostium,op:"difference"}}'))
     return tag
 
 def standalone(side,scope,thick=False):

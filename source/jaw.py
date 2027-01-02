@@ -88,53 +88,25 @@ def canal_rings(outer,side):
 def plan():
     outer=[list(reversed(r)) for r in p.jaw_rings()]
     local={side:canal_rings(outer,side) for side in (1,-1)}
-    omitted=set()
-    for side in local:
-        for k0,k1,j0,j1 in ports(side):
-            omitted.update((k,j%len(outer[0])) for k in range(k0,k1) for j in range(j0,j1))
-    triangles=[]
-    m=len(outer[0])
-    for k,(a,b) in enumerate(zip(outer,outer[1:])):
-        for j in range(m):
-            if (k,j) not in omitted:
-                l=(j+1)%m
-                triangles.extend([(a[j],b[j],b[l]),(a[j],b[l],a[l])])
-    a,b=outer[0],outer[-1]
-    ap,bp=mean(a),mean(b)
-    for i in range(m):
-        j=(i+1)%m
-        triangles.extend([(ap,a[i],a[j]),(bp,b[j],b[i])])
-    return outer,local,triangles
+    return outer,local
 
 def mesh_vibe(rows,invoke,fmt,transform=lambda p:p):
-    outer,local,triangles=plan()
-    # Native two-station loft panels. Every padded degenerate stitch is
-    # discarded by realize_instances, which welds identical coordinates.
-    chunks=[triangles[q:q+565] for q in range(0,len(triangles),565)]
-    handles=[]
-    for i,batch in enumerate(chunks):
-        rs=[[],[]]
-        for a,b,c in batch:
-            rs[0].extend([a,a,c,a,a])
-            rs[1].extend([a,b,c,a,a])
-        key='jaw_panel_'+str(i)
-        def loft_data(r):
-            return json.dumps([[[round(x*.001,10) for x in transform(q)] for q in s] for s in r],separators=(',',':'))
-        rows.append(invoke(key,'manifold.loft',f'{{sections:{loft_data(rs)},caps:false,interpolation:"linear"}}'))
-        clean=key+'_weld'
-        rows.append(invoke(clean,'manifold.realize_instances',f'{{instances:{{prototype:{key},points:[[0,0,0]]}}}}'))
-        handles.append(clean)
+    outer,local=plan()
+    def loft_data(r):
+        return json.dumps([[[round(x*.001,10) for x in transform(q)] for q in s] for s in r],separators=(',',':'))
+    rows.append(invoke('jaw_arch_outer','manifold.loft',f'{{sections:{loft_data(outer)},caps:true,interpolation:"cubic"}}'))
+    current='jaw_arch_outer'
     for side,(rings,_,_) in local.items():
         k='jaw_duct_left' if side==1 else 'jaw_duct_right'
-        rows.append(invoke(k,'manifold.loft',f'{{sections:{loft_data(rings)},caps:false,interpolation:"linear"}}'))
-        handles.append(k)
-    items=','.join(f'{{key:"{k}",mesh:{k},shading:"flat"}}' for k in handles)
-    rows.append(invoke('jaw_patch_assembly','manifold.sweep_assembly_profile','{title:"Native jaw trim panels",parts:['+items+']}'))
-    rows.append(invoke('mandible_final','manifold.realize_instances','{instances:{prototype:jaw_patch_assembly.mesh,points:[[0,0,0]]}}'))
+        rows.append(invoke(k,'manifold.loft',f'{{sections:{loft_data(rings)},caps:true,interpolation:"cubic"}}'))
+        carved=f'jaw_arch_minus_{"left" if side==1 else "right"}'
+        rows.append(invoke(carved,'manifold.boolean_3d',f'{{a:{current},b:{k},op:"difference"}}'))
+        current=carved
+    rows.append(invoke('mandible_final','manifold.realize_instances',f'{{instances:{{prototype:{current},points:[[0,0,0]]}}}}'))
     return 'mandible_final'
 
 def save_profile(path):
-    outer,states,_=plan()
+    outer,states=plan()
     data={}
     for side,(rings,_,stations) in states.items():
         data['left' if side==1 else 'right']={
